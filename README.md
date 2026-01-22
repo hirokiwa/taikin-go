@@ -4,3 +4,5 @@
 フレックスな皆さんの退勤をサポートします。
 
 - 👉 https://taikin.hirokiwa.com
+
+<img src="https://github.com/user-attachments/assets/a9085847-d045-4ab6-beac-87b6eecaf97d" width="800px" alt="退勤GOのスクリーンショット"/>
