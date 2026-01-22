@@ -3,7 +3,6 @@
  */
 
 import {
-    formatTimeInput,
     calculateEndTime,
     getCurrentTimeInput,
     isValidTimeInput,
@@ -110,7 +109,6 @@ const getElements = () => {
     const startTimeInput = document.getElementById("startTime") as HTMLInputElement;
     const workHoursInput = document.getElementById("workHours") as HTMLInputElement;
     const breakHoursInput = document.getElementById("breakHours") as HTMLInputElement;
-    const startTimeDisplay = document.getElementById("startTimeDisplay") as HTMLDivElement;
     const endTimeDisplay = document.getElementById("endTimeDisplay") as HTMLDivElement;
     const setCurrentTimeBtn = document.getElementById("setCurrentTimeBtn") as HTMLButtonElement;
     const workHourPresetButtons = Array.from(
@@ -124,7 +122,6 @@ const getElements = () => {
         !startTimeInput ||
         !workHoursInput ||
         !breakHoursInput ||
-        !startTimeDisplay ||
         !endTimeDisplay ||
         !setCurrentTimeBtn ||
         workHourPresetButtons.length === 0 ||
@@ -137,7 +134,6 @@ const getElements = () => {
         startTimeInput,
         workHoursInput,
         breakHoursInput,
-        startTimeDisplay,
         endTimeDisplay,
         setCurrentTimeBtn,
         workHourPresetButtons,
@@ -179,29 +175,6 @@ const updateEndTime = (
 };
 
 /**
- * 出勤時刻の表示を更新する
- */
-const updateStartTimeDisplay = (
-    startTimeInput: HTMLInputElement,
-    startTimeDisplay: HTMLDivElement
-): void => {
-    const digits = syncStartTimeValue(startTimeInput);
-
-    if (digits.length === 0) {
-        startTimeDisplay.textContent = "";
-        return;
-    }
-
-    const formatted = formatTimeInput(digits);
-
-    if (formatted === "") {
-        startTimeDisplay.textContent = "";
-    } else {
-        startTimeDisplay.textContent = `→ ${formatted}`;
-    }
-};
-
-/**
  * ページタイトルを退勤時刻に合わせて更新する
  */
 const updateDocumentTitle = (endTime: string, defaultTitle: string): void => {
@@ -213,7 +186,6 @@ const updateDocumentTitle = (endTime: string, defaultTitle: string): void => {
  */
 const setCurrentTime = (
     startTimeInput: HTMLInputElement,
-    startTimeDisplay: HTMLDivElement,
     workHoursInput: HTMLInputElement,
     breakHoursInput: HTMLInputElement,
     endTimeDisplay: HTMLDivElement,
@@ -222,7 +194,7 @@ const setCurrentTime = (
     const currentTime = getCurrentTimeInput();
     setStartTimeDigits(startTimeInput, currentTime);
 
-    updateStartTimeDisplay(startTimeInput, startTimeDisplay);
+    syncStartTimeValue(startTimeInput);
     const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
     updateDocumentTitle(endTime, defaultTitle);
 };
@@ -239,7 +211,6 @@ const setupEventListeners = (
         startTimeInput,
         workHoursInput,
         breakHoursInput,
-        startTimeDisplay,
         endTimeDisplay,
         setCurrentTimeBtn,
         workHourPresetButtons,
@@ -248,7 +219,7 @@ const setupEventListeners = (
 
     // 出勤時刻入力時のイベント
     startTimeInput.addEventListener("input", () => {
-        updateStartTimeDisplay(startTimeInput, startTimeDisplay);
+        syncStartTimeValue(startTimeInput);
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
         updateDocumentTitle(endTime, defaultTitle);
     });
@@ -283,7 +254,6 @@ const setupEventListeners = (
     setCurrentTimeBtn.addEventListener("click", () => {
         setCurrentTime(
             startTimeInput,
-            startTimeDisplay,
             workHoursInput,
             breakHoursInput,
             endTimeDisplay,
