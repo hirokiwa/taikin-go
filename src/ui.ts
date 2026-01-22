@@ -7,6 +7,7 @@ import {
     getCurrentTimeInput,
     isValidTimeInput,
     isValidHours,
+    millisecondsUntilTime,
 } from "./logic.js";
 
 const STORAGE_KEYS = {
@@ -15,6 +16,7 @@ const STORAGE_KEYS = {
 } as const;
 
 const MAX_TIME_DIGITS = 4;
+let notificationTimerId: number | null = null;
 
 const extractTimeDigits = (value: string): string => {
     return value.replace(/\D/g, "").slice(0, MAX_TIME_DIGITS);
@@ -37,6 +39,55 @@ const syncStartTimeValue = (input: HTMLInputElement): string => {
 const setStartTimeDigits = (input: HTMLInputElement, digits: string): void => {
     const normalized = extractTimeDigits(digits);
     input.value = formatTimeWithColon(normalized);
+};
+
+const clearNotificationSchedule = (): void => {
+    if (notificationTimerId !== null) {
+        window.clearTimeout(notificationTimerId);
+        notificationTimerId = null;
+    }
+};
+
+const isNotificationSupported = (): boolean => {
+    return "Notification" in window;
+};
+
+const scheduleEndTimeNotification = (endTime: string, defaultTitle: string): void => {
+    clearNotificationSchedule();
+
+    if (endTime === "" || !isNotificationSupported()) {
+        return;
+    }
+
+    const schedule = (): void => {
+        const remaining = millisecondsUntilTime(endTime);
+        if (remaining <= 0) {
+            return;
+        }
+
+        notificationTimerId = window.setTimeout(() => {
+            console.log("Sending end time notification");
+            new Notification("🎉退勤時刻になりました", {
+                body: `${endTime}になりました。お疲れさまでした！`,
+                tag: "flexy-end-time",
+                renotify: false,
+            });
+            notificationTimerId = null;
+        }, remaining);
+    };
+
+    if (Notification.permission === "granted") {
+        schedule();
+        return;
+    }
+
+    if (Notification.permission === "default") {
+        Notification.requestPermission().then((status) => {
+            if (status === "granted") {
+                schedule();
+            }
+        });
+    }
 };
 
 /**
@@ -191,6 +242,11 @@ const updateDocumentTitle = (endTime: string, defaultTitle: string): void => {
     document.title = endTime === "" ? defaultTitle : `${endTime} | ${defaultTitle}`;
 };
 
+const handleEndTimeUpdate = (endTime: string, defaultTitle: string): void => {
+    updateDocumentTitle(endTime, defaultTitle);
+    scheduleEndTimeNotification(endTime, defaultTitle);
+};
+
 /**
  * 現在時刻を入力する
  */
@@ -206,7 +262,7 @@ const setCurrentTime = (
 
     syncStartTimeValue(startTimeInput);
     const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-    updateDocumentTitle(endTime, defaultTitle);
+    handleEndTimeUpdate(endTime, defaultTitle);
 };
 
 /**
@@ -318,7 +374,7 @@ const setupEventListeners = (
     startTimeInput.addEventListener("input", () => {
         syncStartTimeValue(startTimeInput);
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
     });
 
     // 勤務時間入力時のイベント
@@ -331,7 +387,7 @@ const setupEventListeners = (
         }
 
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
     });
 
     // 休憩時間入力時のイベント
@@ -344,7 +400,7 @@ const setupEventListeners = (
         }
 
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
     });
 
     // 現在時刻ボタンクリック時のイベント
@@ -375,7 +431,7 @@ const setupEventListeners = (
 
         persistValue(storage, key, inputValue);
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
         hidePresetGroup(targetGroup);
     };
 
@@ -413,12 +469,12 @@ const setupEventListeners = (
 
     monitorEnterKey(workHoursInput, () => {
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
     });
 
     monitorEnterKey(breakHoursInput, () => {
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        updateDocumentTitle(endTime, defaultTitle);
+        handleEndTimeUpdate(endTime, defaultTitle);
     });
 };
 
@@ -443,7 +499,7 @@ const init = (): void => {
             elements.breakHoursInput,
             elements.endTimeDisplay
         );
-        updateDocumentTitle(initialEndTime, defaultTitle);
+        handleEndTimeUpdate(initialEndTime, defaultTitle);
 
         setupEventListeners(elements, defaultTitle, storage);
     } catch (error) {

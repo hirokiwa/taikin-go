@@ -122,3 +122,30 @@ export const getCurrentTimeInput = (): string => {
 export const isValidHours = (value: number): boolean => {
     return !isNaN(value) && value >= 0 && value <= 24;
 };
+
+/**
+ * 指定した時刻までの残りミリ秒を計算する
+ * @param timeString - "HH:MM"形式の時刻
+ * @param referenceDate - 基準となる日時（省略時は現在時刻）
+ * @returns 残りミリ秒（すでに過ぎている場合は0）
+ */
+export const millisecondsUntilTime = (timeString: string, referenceDate: Date = new Date()): number => {
+    const parts = timeString.split(":");
+    if (parts.length !== 2) {
+        return 0;
+    }
+
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
+
+    if (isNaN(hours) || isNaN(minutes)) {
+        return 0;
+    }
+
+    const target = new Date(referenceDate);
+    target.setHours(hours, minutes, 0, 0);
+
+    const diff = target.getTime() - referenceDate.getTime();
+
+    return diff > 0 ? diff : 0;
+};
