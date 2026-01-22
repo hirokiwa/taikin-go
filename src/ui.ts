@@ -52,7 +52,7 @@ const isNotificationSupported = (): boolean => {
     return "Notification" in window;
 };
 
-const scheduleEndTimeNotification = (endTime: string, defaultTitle: string): void => {
+const scheduleEndTimeNotification = (endTime: string): void => {
     clearNotificationSchedule();
 
     if (endTime === "" || !isNotificationSupported()) {
@@ -244,7 +244,7 @@ const updateDocumentTitle = (endTime: string, defaultTitle: string): void => {
 
 const handleEndTimeUpdate = (endTime: string, defaultTitle: string): void => {
     updateDocumentTitle(endTime, defaultTitle);
-    scheduleEndTimeNotification(endTime, defaultTitle);
+    scheduleEndTimeNotification(endTime);
 };
 
 /**
