@@ -117,6 +117,12 @@ const getElements = () => {
     const breakHourPresetButtons = Array.from(
         document.querySelectorAll<HTMLButtonElement>("[data-break-hours]")
     );
+    const workHoursPresetGroup = workHoursInput
+        .closest(".form-group")
+        ?.querySelector(".preset-group") as HTMLDivElement | null;
+    const breakHoursPresetGroup = breakHoursInput
+        .closest(".form-group")
+        ?.querySelector(".preset-group") as HTMLDivElement | null;
 
     if (
         !startTimeInput ||
@@ -125,7 +131,9 @@ const getElements = () => {
         !endTimeDisplay ||
         !setCurrentTimeBtn ||
         workHourPresetButtons.length === 0 ||
-        breakHourPresetButtons.length === 0
+        breakHourPresetButtons.length === 0 ||
+        !workHoursPresetGroup ||
+        !breakHoursPresetGroup
     ) {
         throw new Error("必要なDOM要素が見つかりません");
     }
@@ -138,6 +146,8 @@ const getElements = () => {
         setCurrentTimeBtn,
         workHourPresetButtons,
         breakHourPresetButtons,
+        workHoursPresetGroup,
+        breakHoursPresetGroup,
     };
 };
 
@@ -215,7 +225,94 @@ const setupEventListeners = (
         setCurrentTimeBtn,
         workHourPresetButtons,
         breakHourPresetButtons,
+        workHoursPresetGroup,
+        breakHoursPresetGroup,
     } = elements;
+    const presetInputs = [workHoursInput, breakHoursInput];
+    const presetGroups = [workHoursPresetGroup, breakHoursPresetGroup];
+
+    const showPresetGroup = (group: HTMLDivElement): void => {
+        group.classList.add("is-visible");
+    };
+
+    const hidePresetGroup = (group: HTMLDivElement): void => {
+        group.classList.remove("is-visible");
+    };
+
+    const managePresetVisibility = (
+        targetInput: HTMLInputElement,
+        buttons: HTMLButtonElement[],
+        group: HTMLDivElement
+    ): void => {
+        const buttonSet = new Set(buttons);
+        const maybeHide = (): void => {
+            window.requestAnimationFrame(() => {
+                const active = document.activeElement;
+                if (active === targetInput) {
+                    return;
+                }
+                if (buttonSet.has(active as HTMLButtonElement)) {
+                    return;
+                }
+                hidePresetGroup(group);
+            });
+        };
+
+        targetInput.addEventListener("focus", () => {
+            showPresetGroup(group);
+        });
+        targetInput.addEventListener("blur", maybeHide);
+        buttons.forEach((button) => {
+            button.addEventListener("focus", () => {
+                showPresetGroup(group);
+            });
+            button.addEventListener("blur", maybeHide);
+        });
+    };
+
+    managePresetVisibility(workHoursInput, workHourPresetButtons, workHoursPresetGroup);
+    managePresetVisibility(breakHoursInput, breakHourPresetButtons, breakHoursPresetGroup);
+
+    const monitorKeyboardDismissal = (): void => {
+        const viewport = window.visualViewport;
+        const state = { height: viewport?.height ?? window.innerHeight };
+        const hideIfDismissed = (): void => {
+            const currentHeight = viewport?.height ?? window.innerHeight;
+            const keyboardLikelyDismissed = currentHeight > state.height + 20;
+            if (keyboardLikelyDismissed) {
+                const activeElement = document.activeElement;
+                const isPresetInputActive = presetInputs.some(
+                    (inputElement) => inputElement === activeElement
+                );
+                if (isPresetInputActive) {
+                    presetGroups.forEach(hidePresetGroup);
+                }
+            }
+            state.height = currentHeight;
+        };
+
+        if (viewport) {
+            viewport.addEventListener("resize", hideIfDismissed);
+        } else {
+            window.addEventListener("resize", hideIfDismissed);
+        }
+    };
+
+    monitorKeyboardDismissal();
+    const monitorEnterKey = (
+        input: HTMLInputElement,
+        handler: () => void
+    ): void => {
+        input.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter") {
+                return;
+            }
+
+            event.preventDefault();
+            handler();
+            input.blur();
+        });
+    };
 
     // 出勤時刻入力時のイベント
     startTimeInput.addEventListener("input", () => {
@@ -261,16 +358,25 @@ const setupEventListeners = (
         );
     });
 
-    const applyPresetSelection = (inputValue: string, key: string): void => {
+    const applyPresetSelection = (
+        inputValue: string,
+        key: string,
+        targetGroup: HTMLDivElement
+    ): void => {
         if (key === STORAGE_KEYS.workHours) {
             workHoursInput.value = inputValue;
+            workHoursInput.dispatchEvent(new Event("input"));
+            workHoursInput.blur();
         } else {
             breakHoursInput.value = inputValue;
+            breakHoursInput.dispatchEvent(new Event("input"));
+            breakHoursInput.blur();
         }
 
         persistValue(storage, key, inputValue);
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
         updateDocumentTitle(endTime, defaultTitle);
+        hidePresetGroup(targetGroup);
     };
 
     workHourPresetButtons.forEach((button) => {
@@ -285,7 +391,7 @@ const setupEventListeners = (
                 return;
             }
 
-            applyPresetSelection(value, STORAGE_KEYS.workHours);
+            applyPresetSelection(value, STORAGE_KEYS.workHours, workHoursPresetGroup);
         });
     });
 
@@ -301,8 +407,18 @@ const setupEventListeners = (
                 return;
             }
 
-            applyPresetSelection(value, STORAGE_KEYS.breakHours);
+            applyPresetSelection(value, STORAGE_KEYS.breakHours, breakHoursPresetGroup);
         });
+    });
+
+    monitorEnterKey(workHoursInput, () => {
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
+    });
+
+    monitorEnterKey(breakHoursInput, () => {
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
     });
 };
 
