@@ -60,6 +60,13 @@ header p {
     opacity: 0.95;
 }
 
+.subtitle {
+    margin: 0;
+    padding-top: var(--spacing-2xs);
+    color: var(--color-text-light);
+    font-size: 0.9rem;
+}
+
 /* 計算機セクション */
 .calculator {
     padding: var(--spacing-xl);
