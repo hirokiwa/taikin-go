@@ -15,6 +15,8 @@
     --color-border: #d1d5db;
     --color-focus: #3b82f6;
     --color-success: #10b981;
+    --spacing-3xs: 0.1rem;
+    --spacing-2xs: 0.25rem;
     --spacing-xs: 0.5rem;
     --spacing-sm: 0.75rem;
     --spacing-md: 1rem;
@@ -74,6 +76,18 @@ header p {
 
 .form-group:last-of-type {
     padding-bottom: var(--spacing-xl);
+}
+
+.field-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding-bottom: var(--spacing-xs);
+}
+
+.field-heading label {
+    padding: 0;
 }
 
 label {
@@ -163,6 +177,48 @@ button:active {
 
 button svg {
     flex-shrink: 0;
+}
+
+.preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.preset-button {
+    padding: var(--spacing-3xs) var(--spacing-xs);
+    font-size: 0.8rem;
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border-color: var(--color-border);
+    background-color: transparent;
+    color: var(--color-text);
+    width: fit-content;
+    border-width: 0.1rem;
+}
+
+.preset-button .preset-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.preset-button .preset-value {
+    font-size: 0.85rem;
+}
+
+.preset-button .preset-unit {
+    font-size: 0.7rem;
+    opacity: 0.85;
+}
+
+.preset-button:hover,
+.preset-button:focus {
+    background: var(--color-primary);
+    color: white;
+    border-color: var(--color-primary);
 }
 
 /* 時刻表示 */

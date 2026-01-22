@@ -8,7 +8,75 @@ import {
     getCurrentTimeInput,
     isValidTimeInput,
     isValidHours,
-} from "./logic.js";
+    } from "./logic.js";
+
+const STORAGE_KEYS = {
+    workHours: "flexy_work_hours",
+    breakHours: "flexy_break_hours",
+} as const;
+
+/**
+ * localStorage取得の安全なラッパー
+ */
+const getStorage = (): Storage | null => {
+    try {
+        return window.localStorage;
+    } catch (error) {
+        console.error("localStorageを利用できません:", error);
+        return null;
+    }
+};
+
+/**
+ * 保存値を取得する
+ */
+const loadStoredValue = (storage: Storage | null, key: string): string | null => {
+    if (!storage) {
+        return null;
+    }
+
+    try {
+        return storage.getItem(key);
+    } catch (error) {
+        console.error("localStorageからの読み取りに失敗しました:", error);
+        return null;
+    }
+};
+
+/**
+ * 保存値を書き込む
+ */
+const persistValue = (storage: Storage | null, key: string, value: string): void => {
+    if (!storage) {
+        return;
+    }
+
+    try {
+        storage.setItem(key, value);
+    } catch (error) {
+        console.error("localStorageへの書き込みに失敗しました:", error);
+    }
+};
+
+/**
+ * 入力欄を永続化した値で初期化する
+ */
+const initializeStoredInput = (
+    storage: Storage | null,
+    input: HTMLInputElement,
+    key: string,
+    fallbackValue: string
+): void => {
+    const storedValue = loadStoredValue(storage, key);
+
+    if (storedValue === null) {
+        input.value = fallbackValue;
+        return;
+    }
+
+    const parsed = parseFloat(storedValue);
+    input.value = isValidHours(parsed) ? storedValue : fallbackValue;
+};
 
 /**
  * DOM要素を取得する
@@ -20,6 +88,12 @@ const getElements = () => {
     const startTimeDisplay = document.getElementById("startTimeDisplay") as HTMLDivElement;
     const endTimeDisplay = document.getElementById("endTimeDisplay") as HTMLDivElement;
     const setCurrentTimeBtn = document.getElementById("setCurrentTimeBtn") as HTMLButtonElement;
+    const workHourPresetButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("[data-work-hours]")
+    );
+    const breakHourPresetButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("[data-break-hours]")
+    );
 
     if (
         !startTimeInput ||
@@ -27,7 +101,9 @@ const getElements = () => {
         !breakHoursInput ||
         !startTimeDisplay ||
         !endTimeDisplay ||
-        !setCurrentTimeBtn
+        !setCurrentTimeBtn ||
+        workHourPresetButtons.length === 0 ||
+        breakHourPresetButtons.length === 0
     ) {
         throw new Error("必要なDOM要素が見つかりません");
     }
@@ -39,6 +115,8 @@ const getElements = () => {
         startTimeDisplay,
         endTimeDisplay,
         setCurrentTimeBtn,
+        workHourPresetButtons,
+        breakHourPresetButtons,
     };
 };
 
@@ -125,7 +203,8 @@ const setCurrentTime = (
  */
 const setupEventListeners = (
     elements: ReturnType<typeof getElements>,
-    defaultTitle: string
+    defaultTitle: string,
+    storage: Storage | null
 ): void => {
     const {
         startTimeInput,
@@ -134,6 +213,8 @@ const setupEventListeners = (
         startTimeDisplay,
         endTimeDisplay,
         setCurrentTimeBtn,
+        workHourPresetButtons,
+        breakHourPresetButtons,
     } = elements;
 
     // 出勤時刻入力時のイベント
@@ -145,12 +226,26 @@ const setupEventListeners = (
 
     // 勤務時間入力時のイベント
     workHoursInput.addEventListener("input", () => {
+        const workValue = workHoursInput.value;
+        const parsedWork = parseFloat(workValue);
+
+        if (isValidHours(parsedWork)) {
+            persistValue(storage, STORAGE_KEYS.workHours, workValue);
+        }
+
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
         updateDocumentTitle(endTime, defaultTitle);
     });
 
     // 休憩時間入力時のイベント
     breakHoursInput.addEventListener("input", () => {
+        const breakValue = breakHoursInput.value;
+        const parsedBreak = parseFloat(breakValue);
+
+        if (isValidHours(parsedBreak)) {
+            persistValue(storage, STORAGE_KEYS.breakHours, breakValue);
+        }
+
         const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
         updateDocumentTitle(endTime, defaultTitle);
     });
@@ -166,6 +261,50 @@ const setupEventListeners = (
             defaultTitle
         );
     });
+
+    const applyPresetSelection = (inputValue: string, key: string): void => {
+        if (key === STORAGE_KEYS.workHours) {
+            workHoursInput.value = inputValue;
+        } else {
+            breakHoursInput.value = inputValue;
+        }
+
+        persistValue(storage, key, inputValue);
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
+    };
+
+    workHourPresetButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const value = button.dataset.workHours;
+            if (!value) {
+                return;
+            }
+
+            const parsed = parseFloat(value);
+            if (!isValidHours(parsed)) {
+                return;
+            }
+
+            applyPresetSelection(value, STORAGE_KEYS.workHours);
+        });
+    });
+
+    breakHourPresetButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const value = button.dataset.breakHours;
+            if (!value) {
+                return;
+            }
+
+            const parsed = parseFloat(value);
+            if (!isValidHours(parsed)) {
+                return;
+            }
+
+            applyPresetSelection(value, STORAGE_KEYS.breakHours);
+        });
+    });
 };
 
 /**
@@ -175,7 +314,22 @@ const init = (): void => {
     try {
         const elements = getElements();
         const defaultTitle = document.title;
-        setupEventListeners(elements, defaultTitle);
+        const storage = getStorage();
+        const defaultWorkHours = elements.workHoursInput.value || "8";
+        const defaultBreakHours = elements.breakHoursInput.value || "1";
+
+        initializeStoredInput(storage, elements.workHoursInput, STORAGE_KEYS.workHours, defaultWorkHours);
+        initializeStoredInput(storage, elements.breakHoursInput, STORAGE_KEYS.breakHours, defaultBreakHours);
+
+        const initialEndTime = updateEndTime(
+            elements.startTimeInput,
+            elements.workHoursInput,
+            elements.breakHoursInput,
+            elements.endTimeDisplay
+        );
+        updateDocumentTitle(initialEndTime, defaultTitle);
+
+        setupEventListeners(elements, defaultTitle, storage);
     } catch (error) {
         console.error("アプリケーションの初期化に失敗しました:", error);
     }
