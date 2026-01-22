@@ -72,12 +72,7 @@ header p {
 
 .dual-inputs {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-lg);
-}
-
-.dual-inputs .form-group {
-    flex: 1 1 260px;
+    flex-direction: column;
 }
 
 .form-group:last-of-type {
