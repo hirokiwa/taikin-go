@@ -49,14 +49,13 @@ main {
 header {
     background: var(--color-primary);
     color: white;
-    padding: var(--spacing-xl);
+    padding: var(--spacing-xs);
     text-align: center;
 }
 
 header h1 {
     font-size: 1.75rem;
     font-weight: 700;
-    padding-bottom: var(--spacing-sm);
 }
 
 header p {
