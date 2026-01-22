@@ -1,0 +1,256 @@
+/* リセット＆ベース設定 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --color-primary: #2563eb;
+    --color-primary-dark: #1d4ed8;
+    --color-text: #1f2937;
+    --color-text-light: #6b7280;
+    --color-bg: #ffffff;
+    --color-bg-secondary: #f3f4f6;
+    --color-border: #d1d5db;
+    --color-focus: #3b82f6;
+    --color-success: #10b981;
+    --spacing-xs: 0.5rem;
+    --spacing-sm: 0.75rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2rem;
+    --spacing-2xl: 3rem;
+    --border-radius: 0.5rem;
+    --transition: all 0.2s ease;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    line-height: 1.6;
+    color: var(--color-text);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: var(--spacing-lg);
+}
+
+main {
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    background: var(--color-bg);
+    border-radius: var(--border-radius);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+/* ヘッダー */
+header {
+    background: var(--color-primary);
+    color: white;
+    padding: var(--spacing-xl);
+    text-align: center;
+}
+
+header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    padding-bottom: var(--spacing-sm);
+}
+
+header p {
+    font-size: 0.95rem;
+    opacity: 0.95;
+}
+
+/* 計算機セクション */
+.calculator {
+    padding: var(--spacing-xl);
+}
+
+/* フォームグループ */
+.form-group {
+    padding-bottom: var(--spacing-lg);
+}
+
+.form-group:last-of-type {
+    padding-bottom: var(--spacing-xl);
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--color-text);
+    padding-bottom: var(--spacing-xs);
+}
+
+.helper-text {
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+}
+
+/* 入力フィールド */
+input[type="text"],
+input[type="number"] {
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-size: 1rem;
+    border: 2px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background: var(--color-bg);
+    color: var(--color-text);
+    transition: var(--transition);
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+    outline: none;
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    transform: scale(1.01);
+}
+
+/* 入力フィールドとボタンの組み合わせ */
+.input-with-button {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.input-with-button input {
+    flex: 1;
+}
+
+/* ボタン */
+button {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: white;
+    background: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+button:hover {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px) scale(1.02);
+}
+
+button:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+    transform: translateY(-2px) scale(1.02);
+}
+
+button:active {
+    transform: translateY(0) scale(0.98);
+}
+
+button svg {
+    flex-shrink: 0;
+}
+
+/* 時刻表示 */
+.time-display {
+    padding-top: var(--spacing-xs);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    min-height: 1.75rem;
+}
+
+/* 結果セクション */
+.result {
+    background: var(--color-bg-secondary);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-xl);
+    text-align: center;
+}
+
+.result h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text-light);
+    padding-bottom: var(--spacing-md);
+}
+
+.end-time {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--color-success);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+}
+
+/* レスポンシブデザイン */
+@media (max-width: 640px) {
+    body {
+        padding: var(--spacing-sm);
+    }
+
+    header h1 {
+        font-size: 1.5rem;
+    }
+
+    .calculator {
+        padding: var(--spacing-lg);
+    }
+
+    .input-with-button {
+        flex-direction: column;
+    }
+
+    .input-with-button input {
+        width: 100%;
+    }
+
+    button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .end-time {
+        font-size: 2.5rem;
+    }
+}
+
+/* ハイコントラストモード対応 */
+@media (prefers-contrast: high) {
+    :root {
+        --color-primary: #1e40af;
+        --color-border: #374151;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+        border-width: 3px;
+    }
+
+    button {
+        border-width: 3px;
+    }
+}
+
+/* アニメーション縮小設定 */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

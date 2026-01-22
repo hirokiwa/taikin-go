@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>フレックス退勤時刻計算</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main>
+        <header>
+            <h1>フレックス退勤時刻計算</h1>
+            <p>出勤時刻を入力して、退勤時刻を確認しましょう</p>
+        </header>
+
+        <section class="calculator">
+            <form id="workTimeForm" aria-label="勤務時間計算フォーム">
+                <div class="form-group">
+                    <label for="startTime">
+                        出勤時刻
+                        <span class="helper-text" aria-label="4桁の数字で入力してください。例：0930">(例: 0930)</span>
+                    </label>
+                    <div class="input-with-button">
+                        <input
+                            type="text"
+                            id="startTime"
+                            name="startTime"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            maxlength="4"
+                            placeholder="0930"
+                            aria-required="true"
+                            aria-describedby="startTimeDisplay"
+                            autocomplete="off"
+                        />
+                        <button
+                            type="button"
+                            id="setCurrentTimeBtn"
+                            aria-label="現在時刻を入力"
+                            title="現在時刻を入力"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span>現在時刻</span>
+                        </button>
+                    </div>
+                    <div id="startTimeDisplay" class="time-display" aria-live="polite"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="workHours">
+                        勤務時間（時間）
+                    </label>
+                    <input
+                        type="number"
+                        id="workHours"
+                        name="workHours"
+                        value="7.5"
+                        min="0"
+                        max="24"
+                        step="0.5"
+                        aria-required="true"
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="breakHours">
+                        休憩時間（時間）
+                    </label>
+                    <input
+                        type="number"
+                        id="breakHours"
+                        name="breakHours"
+                        value="1"
+                        min="0"
+                        max="24"
+                        step="0.5"
+                        aria-required="true"
+                    />
+                </div>
+            </form>
+
+            <section class="result" aria-live="polite" aria-atomic="true">
+                <h2>退勤時刻</h2>
+                <div id="endTimeDisplay" class="end-time" aria-label="計算された退勤時刻">
+                    --:--
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script type="module" src="/src/ui.ts"></script>
+</body>
+</html>
