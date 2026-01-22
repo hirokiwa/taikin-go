@@ -66,7 +66,6 @@ const scheduleEndTimeNotification = (endTime: string): void => {
         }
 
         notificationTimerId = window.setTimeout(() => {
-            console.log("Sending end time notification");
             new Notification("🎉退勤時刻になりました", {
                 body: `${endTime}になりました。お疲れさまでした！`,
                 tag: "flexy-end-time",
