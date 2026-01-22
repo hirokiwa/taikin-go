@@ -50,23 +50,25 @@ const updateEndTime = (
     workHoursInput: HTMLInputElement,
     breakHoursInput: HTMLInputElement,
     endTimeDisplay: HTMLDivElement
-): void => {
+): string => {
     const startTime = startTimeInput.value;
     const workHours = parseFloat(workHoursInput.value);
     const breakHours = parseFloat(breakHoursInput.value);
 
     if (!isValidTimeInput(startTime) || !isValidHours(workHours) || !isValidHours(breakHours)) {
         endTimeDisplay.textContent = "--:--";
-        return;
+        return "";
     }
 
     const endTime = calculateEndTime(startTime, workHours, breakHours);
 
     if (endTime === "") {
         endTimeDisplay.textContent = "--:--";
-    } else {
-        endTimeDisplay.textContent = endTime;
+        return "";
     }
+
+    endTimeDisplay.textContent = endTime;
+    return endTime;
 };
 
 /**
@@ -93,6 +95,13 @@ const updateStartTimeDisplay = (
 };
 
 /**
+ * ページタイトルを退勤時刻に合わせて更新する
+ */
+const updateDocumentTitle = (endTime: string, defaultTitle: string): void => {
+    document.title = endTime === "" ? defaultTitle : `${endTime} | ${defaultTitle}`;
+};
+
+/**
  * 現在時刻を入力する
  */
 const setCurrentTime = (
@@ -100,19 +109,24 @@ const setCurrentTime = (
     startTimeDisplay: HTMLDivElement,
     workHoursInput: HTMLInputElement,
     breakHoursInput: HTMLInputElement,
-    endTimeDisplay: HTMLDivElement
+    endTimeDisplay: HTMLDivElement,
+    defaultTitle: string
 ): void => {
     const currentTime = getCurrentTimeInput();
     startTimeInput.value = currentTime;
 
     updateStartTimeDisplay(startTimeInput, startTimeDisplay);
-    updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+    const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+    updateDocumentTitle(endTime, defaultTitle);
 };
 
 /**
  * イベントリスナーを設定する
  */
-const setupEventListeners = (elements: ReturnType<typeof getElements>): void => {
+const setupEventListeners = (
+    elements: ReturnType<typeof getElements>,
+    defaultTitle: string
+): void => {
     const {
         startTimeInput,
         workHoursInput,
@@ -125,17 +139,20 @@ const setupEventListeners = (elements: ReturnType<typeof getElements>): void => 
     // 出勤時刻入力時のイベント
     startTimeInput.addEventListener("input", () => {
         updateStartTimeDisplay(startTimeInput, startTimeDisplay);
-        updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
     });
 
     // 勤務時間入力時のイベント
     workHoursInput.addEventListener("input", () => {
-        updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
     });
 
     // 休憩時間入力時のイベント
     breakHoursInput.addEventListener("input", () => {
-        updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
+        updateDocumentTitle(endTime, defaultTitle);
     });
 
     // 現在時刻ボタンクリック時のイベント
@@ -145,7 +162,8 @@ const setupEventListeners = (elements: ReturnType<typeof getElements>): void => 
             startTimeDisplay,
             workHoursInput,
             breakHoursInput,
-            endTimeDisplay
+            endTimeDisplay,
+            defaultTitle
         );
     });
 };
@@ -156,7 +174,8 @@ const setupEventListeners = (elements: ReturnType<typeof getElements>): void => 
 const init = (): void => {
     try {
         const elements = getElements();
-        setupEventListeners(elements);
+        const defaultTitle = document.title;
+        setupEventListeners(elements, defaultTitle);
     } catch (error) {
         console.error("アプリケーションの初期化に失敗しました:", error);
     }
