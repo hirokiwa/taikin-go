@@ -69,7 +69,6 @@ const scheduleEndTimeNotification = (endTime: string): void => {
             new Notification("🎉退勤時刻になりました", {
                 body: `${endTime}になりました。お疲れさまでした！`,
                 tag: "flexy-end-time",
-                renotify: false,
             });
             notificationTimerId = null;
         }, remaining);
