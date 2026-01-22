@@ -32,7 +32,6 @@ body {
     line-height: 1.6;
     color: var(--color-text);
     min-height: 100vh;
-    padding: var(--spacing-lg);
 }
 
 main {
@@ -41,21 +40,19 @@ main {
     margin-right: auto;
     background: var(--color-bg);
     border-radius: var(--border-radius);
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     overflow: hidden;
 }
 
 /* ヘッダー */
 header {
-    background: var(--color-primary);
-    color: white;
     padding: var(--spacing-xs);
-    text-align: center;
+    text-align: start;
+    color: var(--color-text);
 }
 
 header h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-size: 1.5rem;
+    font-weight: 600;
 }
 
 header p {
@@ -264,11 +261,16 @@ button svg {
 /* レスポンシブデザイン */
 @media (max-width: 640px) {
     body {
-        padding: var(--spacing-sm);
+        padding: 0;
     }
 
     header h1 {
-        font-size: 1.5rem;
+        font-size: 1.2rem;
+    }
+
+    header {
+        padding-left: var(--spacing-lg);
+        padding-bottom: 0;
     }
 
     .calculator {
