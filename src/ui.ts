@@ -8,12 +8,37 @@ import {
     getCurrentTimeInput,
     isValidTimeInput,
     isValidHours,
-    } from "./logic.js";
+} from "./logic.js";
 
 const STORAGE_KEYS = {
     workHours: "flexy_work_hours",
     breakHours: "flexy_break_hours",
 } as const;
+
+const MAX_TIME_DIGITS = 4;
+
+const extractTimeDigits = (value: string): string => {
+    return value.replace(/\D/g, "").slice(0, MAX_TIME_DIGITS);
+};
+
+const formatTimeWithColon = (digits: string): string => {
+    if (digits.length <= 2) {
+        return digits;
+    }
+
+    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+};
+
+const syncStartTimeValue = (input: HTMLInputElement): string => {
+    const digits = extractTimeDigits(input.value);
+    input.value = formatTimeWithColon(digits);
+    return digits;
+};
+
+const setStartTimeDigits = (input: HTMLInputElement, digits: string): void => {
+    const normalized = extractTimeDigits(digits);
+    input.value = formatTimeWithColon(normalized);
+};
 
 /**
  * localStorage取得の安全なラッパー
@@ -129,16 +154,20 @@ const updateEndTime = (
     breakHoursInput: HTMLInputElement,
     endTimeDisplay: HTMLDivElement
 ): string => {
-    const startTime = startTimeInput.value;
+    const startTimeDigits = extractTimeDigits(startTimeInput.value);
     const workHours = parseFloat(workHoursInput.value);
     const breakHours = parseFloat(breakHoursInput.value);
 
-    if (!isValidTimeInput(startTime) || !isValidHours(workHours) || !isValidHours(breakHours)) {
+    if (
+        !isValidTimeInput(startTimeDigits) ||
+        !isValidHours(workHours) ||
+        !isValidHours(breakHours)
+    ) {
         endTimeDisplay.textContent = "--:--";
         return "";
     }
 
-    const endTime = calculateEndTime(startTime, workHours, breakHours);
+    const endTime = calculateEndTime(startTimeDigits, workHours, breakHours);
 
     if (endTime === "") {
         endTimeDisplay.textContent = "--:--";
@@ -156,14 +185,14 @@ const updateStartTimeDisplay = (
     startTimeInput: HTMLInputElement,
     startTimeDisplay: HTMLDivElement
 ): void => {
-    const input = startTimeInput.value;
+    const digits = syncStartTimeValue(startTimeInput);
 
-    if (input.length === 0) {
+    if (digits.length === 0) {
         startTimeDisplay.textContent = "";
         return;
     }
 
-    const formatted = formatTimeInput(input);
+    const formatted = formatTimeInput(digits);
 
     if (formatted === "") {
         startTimeDisplay.textContent = "";
@@ -191,7 +220,7 @@ const setCurrentTime = (
     defaultTitle: string
 ): void => {
     const currentTime = getCurrentTimeInput();
-    startTimeInput.value = currentTime;
+    setStartTimeDigits(startTimeInput, currentTime);
 
     updateStartTimeDisplay(startTimeInput, startTimeDisplay);
     const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
@@ -320,6 +349,7 @@ const init = (): void => {
 
         initializeStoredInput(storage, elements.workHoursInput, STORAGE_KEYS.workHours, defaultWorkHours);
         initializeStoredInput(storage, elements.breakHoursInput, STORAGE_KEYS.breakHours, defaultBreakHours);
+        setStartTimeDigits(elements.startTimeInput, elements.startTimeInput.value);
 
         const initialEndTime = updateEndTime(
             elements.startTimeInput,
