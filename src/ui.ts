@@ -500,6 +500,9 @@ const init = (): void => {
         handleEndTimeUpdate(initialEndTime, defaultTitle);
 
         setupEventListeners(elements, defaultTitle, storage);
+        window.requestAnimationFrame(() => {
+            elements.setCurrentTimeBtn.focus();
+        });
     } catch (error) {
         console.error("アプリケーションの初期化に失敗しました:", error);
     }
