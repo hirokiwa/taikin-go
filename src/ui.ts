@@ -2,154 +2,13 @@
  * UI処理とイベントハンドリング
  */
 
-import {
-    calculateEndTime,
-    getCurrentTimeInput,
-    isValidTimeInput,
-    isValidHours,
-    millisecondsUntilTime,
-} from "./logic.js";
-
-const STORAGE_KEYS = {
-    workHours: "flexy_work_hours",
-    breakHours: "flexy_break_hours",
-} as const;
-
-const MAX_TIME_DIGITS = 4;
-let notificationTimerId: number | null = null;
-
-const extractTimeDigits = (value: string): string => {
-    return value.replace(/\D/g, "").slice(0, MAX_TIME_DIGITS);
-};
-
-const formatTimeWithColon = (digits: string): string => {
-    if (digits.length <= 2) {
-        return digits;
-    }
-
-    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-};
-
-const syncStartTimeValue = (input: HTMLInputElement): string => {
-    const digits = extractTimeDigits(input.value);
-    input.value = formatTimeWithColon(digits);
-    return digits;
-};
-
-const setStartTimeDigits = (input: HTMLInputElement, digits: string): void => {
-    const normalized = extractTimeDigits(digits);
-    input.value = formatTimeWithColon(normalized);
-};
-
-const clearNotificationSchedule = (): void => {
-    if (notificationTimerId !== null) {
-        window.clearTimeout(notificationTimerId);
-        notificationTimerId = null;
-    }
-};
-
-const isNotificationSupported = (): boolean => {
-    return "Notification" in window;
-};
-
-const scheduleEndTimeNotification = (endTime: string): void => {
-    clearNotificationSchedule();
-
-    if (endTime === "" || !isNotificationSupported()) {
-        return;
-    }
-
-    const schedule = (): void => {
-        const remaining = millisecondsUntilTime(endTime);
-        if (remaining <= 0) {
-            return;
-        }
-
-        notificationTimerId = window.setTimeout(() => {
-            new Notification("🎉退勤時刻になりました", {
-                body: `${endTime}になりました。お疲れさまでした！`,
-                tag: "flexy-end-time",
-            });
-            notificationTimerId = null;
-        }, remaining);
-    };
-
-    if (Notification.permission === "granted") {
-        schedule();
-        return;
-    }
-
-    if (Notification.permission === "default") {
-        Notification.requestPermission().then((status) => {
-            if (status === "granted") {
-                schedule();
-            }
-        });
-    }
-};
-
-/**
- * localStorage取得の安全なラッパー
- */
-const getStorage = (): Storage | null => {
-    try {
-        return window.localStorage;
-    } catch (error) {
-        console.error("localStorageを利用できません:", error);
-        return null;
-    }
-};
-
-/**
- * 保存値を取得する
- */
-const loadStoredValue = (storage: Storage | null, key: string): string | null => {
-    if (!storage) {
-        return null;
-    }
-
-    try {
-        return storage.getItem(key);
-    } catch (error) {
-        console.error("localStorageからの読み取りに失敗しました:", error);
-        return null;
-    }
-};
-
-/**
- * 保存値を書き込む
- */
-const persistValue = (storage: Storage | null, key: string, value: string): void => {
-    if (!storage) {
-        return;
-    }
-
-    try {
-        storage.setItem(key, value);
-    } catch (error) {
-        console.error("localStorageへの書き込みに失敗しました:", error);
-    }
-};
-
-/**
- * 入力欄を永続化した値で初期化する
- */
-const initializeStoredInput = (
-    storage: Storage | null,
-    input: HTMLInputElement,
-    key: string,
-    fallbackValue: string
-): void => {
-    const storedValue = loadStoredValue(storage, key);
-
-    if (storedValue === null) {
-        input.value = fallbackValue;
-        return;
-    }
-
-    const parsed = parseFloat(storedValue);
-    input.value = isValidHours(parsed) ? storedValue : fallbackValue;
-};
+import { calculateEndTime } from "./calculations.js";
+import { getCurrentTimeInput } from "./currentTime.js";
+import { DEFAULT_BREAK_HOURS, DEFAULT_WORK_HOURS, STORAGE_KEYS } from "./constants.js";
+import { scheduleEndTimeNotification } from "./notifications.js";
+import { getStorage, initializeStoredInput, persistValue } from "./storage.js";
+import { extractTimeDigits, setStartTimeDigits, syncStartTimeValue } from "./timeInput.js";
+import { isValidHours, isValidTimeInput } from "./validation.js";
 
 /**
  * DOM要素を取得する
@@ -484,8 +343,10 @@ const init = (): void => {
         const elements = getElements();
         const defaultTitle = document.title;
         const storage = getStorage();
-        const defaultWorkHours = elements.workHoursInput.value || "8";
-        const defaultBreakHours = elements.breakHoursInput.value || "1";
+        const defaultWorkHours =
+            elements.workHoursInput.value || DEFAULT_WORK_HOURS.toString();
+        const defaultBreakHours =
+            elements.breakHoursInput.value || DEFAULT_BREAK_HOURS.toString();
 
         initializeStoredInput(storage, elements.workHoursInput, STORAGE_KEYS.workHours, defaultWorkHours);
         initializeStoredInput(storage, elements.breakHoursInput, STORAGE_KEYS.breakHours, defaultBreakHours);
