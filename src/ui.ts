@@ -3,12 +3,136 @@
  */
 
 import { calculateEndTime } from "./calculations.js";
+import { buildEndTimeEventRange, createGoogleCalendarUrl, createIcsContent } from "./calendar.js";
 import { getCurrentTimeInput } from "./currentTime.js";
-import { DEFAULT_BREAK_HOURS, DEFAULT_WORK_HOURS, STORAGE_KEYS } from "./constants.js";
+import {
+    CALENDAR_EVENT_DESCRIPTION,
+    CALENDAR_EVENT_DURATION_MINUTES,
+    CALENDAR_EVENT_TITLE,
+    DEFAULT_BREAK_HOURS,
+    DEFAULT_WORK_HOURS,
+    ICS_FILE_NAME,
+    STORAGE_KEYS,
+} from "./constants.js";
 import { scheduleEndTimeNotification } from "./notifications.js";
 import { getStorage, initializeStoredInput, persistValue } from "./storage.js";
 import { extractTimeDigits, setStartTimeDigits, syncStartTimeValue } from "./timeInput.js";
+import { formatTimeInput } from "./timeUtils.js";
 import { isValidHours, isValidTimeInput } from "./validation.js";
+
+type FormState = {
+    startTimeDigits: string;
+    workHours: number;
+    breakHours: number;
+};
+
+type CalendarButtons = {
+    googleCalendarLink: HTMLAnchorElement;
+    icalCalendarBtn: HTMLButtonElement;
+};
+
+const getFormState = (
+    startTimeInput: HTMLInputElement,
+    workHoursInput: HTMLInputElement,
+    breakHoursInput: HTMLInputElement
+): FormState => {
+    const startTimeDigits = extractTimeDigits(startTimeInput.value);
+    const workHours = parseFloat(workHoursInput.value);
+    const breakHours = parseFloat(breakHoursInput.value);
+
+    return {
+        startTimeDigits,
+        workHours,
+        breakHours,
+    };
+};
+
+const setButtonAvailability = (button: HTMLButtonElement, disabled: boolean): void => {
+    button.disabled = disabled;
+    if (disabled) {
+        button.setAttribute("aria-disabled", "true");
+    } else {
+        button.removeAttribute("aria-disabled");
+    }
+};
+
+const setLinkAvailability = (link: HTMLAnchorElement, disabled: boolean): void => {
+    if (disabled) {
+        link.setAttribute("aria-disabled", "true");
+        link.setAttribute("tabindex", "-1");
+        link.classList.add("is-disabled");
+    } else {
+        link.removeAttribute("aria-disabled");
+        link.removeAttribute("tabindex");
+        link.classList.remove("is-disabled");
+    }
+};
+
+const disableCalendarButtons = (buttons: CalendarButtons): void => {
+    buttons.googleCalendarLink.removeAttribute("href");
+    setLinkAvailability(buttons.googleCalendarLink, true);
+    setButtonAvailability(buttons.icalCalendarBtn, true);
+    delete buttons.icalCalendarBtn.dataset.icsPayload;
+};
+
+const updateCalendarActions = (
+    formState: FormState,
+    endTime: string,
+    buttons: CalendarButtons
+): void => {
+    if (
+        endTime === "" ||
+        !isValidTimeInput(formState.startTimeDigits) ||
+        !isValidHours(formState.workHours) ||
+        !isValidHours(formState.breakHours)
+    ) {
+        disableCalendarButtons(buttons);
+        return;
+    }
+
+    const eventRange = buildEndTimeEventRange(endTime, CALENDAR_EVENT_DURATION_MINUTES);
+    if (!eventRange) {
+        disableCalendarButtons(buttons);
+        return;
+    }
+
+    const startInfo = isValidTimeInput(formState.startTimeDigits)
+        ? formatTimeInput(formState.startTimeDigits)
+        : null;
+    const startInfoDescription = startInfo ? `出勤: ${startInfo}` : null;
+    const endTimeDescription = `退勤予定: ${endTime}`;
+    const descriptionParts = [CALENDAR_EVENT_DESCRIPTION, startInfoDescription, endTimeDescription].filter(d => d !== null);
+    const description = descriptionParts.join("\n");
+    const details = {
+        title: CALENDAR_EVENT_TITLE,
+        description,
+    };
+
+    const googleUrl = createGoogleCalendarUrl(eventRange, details);
+    const icsContent = createIcsContent(eventRange, details);
+
+    buttons.googleCalendarLink.href = googleUrl;
+    setLinkAvailability(buttons.googleCalendarLink, false);
+
+    buttons.icalCalendarBtn.dataset.icsPayload = icsContent;
+    setButtonAvailability(buttons.icalCalendarBtn, false);
+};
+
+const setupCalendarButtonActions = (buttons: CalendarButtons): void => {
+    buttons.icalCalendarBtn.addEventListener("click", () => {
+        const payload = buttons.icalCalendarBtn.dataset.icsPayload;
+        if (!payload) {
+            return;
+        }
+        const blob = new Blob([payload], { type: "text/calendar" });
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = ICS_FILE_NAME;
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+    });
+};
 
 /**
  * DOM要素を取得する
@@ -31,6 +155,8 @@ const getElements = () => {
     const breakHoursPresetGroup = breakHoursInput
         .closest(".form-group")
         ?.querySelector(".preset-group") as HTMLDivElement | null;
+    const googleCalendarLink = document.getElementById("googleCalendarLink") as HTMLAnchorElement;
+    const icalCalendarBtn = document.getElementById("icalCalendarBtn") as HTMLButtonElement;
 
     if (
         !startTimeInput ||
@@ -41,7 +167,9 @@ const getElements = () => {
         workHourPresetButtons.length === 0 ||
         breakHourPresetButtons.length === 0 ||
         !workHoursPresetGroup ||
-        !breakHoursPresetGroup
+        !breakHoursPresetGroup ||
+        !googleCalendarLink ||
+        !icalCalendarBtn
     ) {
         throw new Error("必要なDOM要素が見つかりません");
     }
@@ -56,32 +184,29 @@ const getElements = () => {
         breakHourPresetButtons,
         workHoursPresetGroup,
         breakHoursPresetGroup,
+        googleCalendarLink,
+        icalCalendarBtn,
     };
 };
 
 /**
  * 退勤時刻を更新する
  */
-const updateEndTime = (
-    startTimeInput: HTMLInputElement,
-    workHoursInput: HTMLInputElement,
-    breakHoursInput: HTMLInputElement,
-    endTimeDisplay: HTMLDivElement
-): string => {
-    const startTimeDigits = extractTimeDigits(startTimeInput.value);
-    const workHours = parseFloat(workHoursInput.value);
-    const breakHours = parseFloat(breakHoursInput.value);
-
+const updateEndTime = (formState: FormState, endTimeDisplay: HTMLDivElement): string => {
     if (
-        !isValidTimeInput(startTimeDigits) ||
-        !isValidHours(workHours) ||
-        !isValidHours(breakHours)
+        !isValidTimeInput(formState.startTimeDigits) ||
+        !isValidHours(formState.workHours) ||
+        !isValidHours(formState.breakHours)
     ) {
         endTimeDisplay.textContent = "--:--";
         return "";
     }
 
-    const endTime = calculateEndTime(startTimeDigits, workHours, breakHours);
+    const endTime = calculateEndTime(
+        formState.startTimeDigits,
+        formState.workHours,
+        formState.breakHours
+    );
 
     if (endTime === "") {
         endTimeDisplay.textContent = "--:--";
@@ -104,6 +229,16 @@ const handleEndTimeUpdate = (endTime: string, defaultTitle: string): void => {
     scheduleEndTimeNotification(endTime);
 };
 
+const processEndTimeChange = (
+    formState: FormState,
+    endTime: string,
+    defaultTitle: string,
+    calendarButtons: CalendarButtons
+): void => {
+    handleEndTimeUpdate(endTime, defaultTitle);
+    updateCalendarActions(formState, endTime, calendarButtons);
+};
+
 /**
  * 現在時刻を入力する
  */
@@ -112,14 +247,16 @@ const setCurrentTime = (
     workHoursInput: HTMLInputElement,
     breakHoursInput: HTMLInputElement,
     endTimeDisplay: HTMLDivElement,
-    defaultTitle: string
+    defaultTitle: string,
+    calendarButtons: CalendarButtons
 ): void => {
     const currentTime = getCurrentTimeInput();
     setStartTimeDigits(startTimeInput, currentTime);
 
     syncStartTimeValue(startTimeInput);
-    const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-    handleEndTimeUpdate(endTime, defaultTitle);
+    const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+    const endTime = updateEndTime(formState, endTimeDisplay);
+    processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
 };
 
 /**
@@ -140,9 +277,16 @@ const setupEventListeners = (
         breakHourPresetButtons,
         workHoursPresetGroup,
         breakHoursPresetGroup,
+        googleCalendarLink,
+        icalCalendarBtn,
     } = elements;
+    const calendarButtons: CalendarButtons = {
+        googleCalendarLink,
+        icalCalendarBtn,
+    };
     const presetInputs = [workHoursInput, breakHoursInput];
     const presetGroups = [workHoursPresetGroup, breakHoursPresetGroup];
+    setupCalendarButtonActions(calendarButtons);
 
     const showPresetGroup = (group: HTMLDivElement): void => {
         group.classList.add("is-visible");
@@ -230,8 +374,9 @@ const setupEventListeners = (
     // 出勤時刻入力時のイベント
     startTimeInput.addEventListener("input", () => {
         syncStartTimeValue(startTimeInput);
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
     });
 
     // 勤務時間入力時のイベント
@@ -243,8 +388,9 @@ const setupEventListeners = (
             persistValue(storage, STORAGE_KEYS.workHours, workValue);
         }
 
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
     });
 
     // 休憩時間入力時のイベント
@@ -256,8 +402,9 @@ const setupEventListeners = (
             persistValue(storage, STORAGE_KEYS.breakHours, breakValue);
         }
 
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
     });
 
     // 現在時刻ボタンクリック時のイベント
@@ -267,7 +414,8 @@ const setupEventListeners = (
             workHoursInput,
             breakHoursInput,
             endTimeDisplay,
-            defaultTitle
+            defaultTitle,
+            calendarButtons
         );
     });
 
@@ -287,8 +435,9 @@ const setupEventListeners = (
         }
 
         persistValue(storage, key, inputValue);
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
         hidePresetGroup(targetGroup);
     };
 
@@ -325,13 +474,15 @@ const setupEventListeners = (
     });
 
     monitorEnterKey(workHoursInput, () => {
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
     });
 
     monitorEnterKey(breakHoursInput, () => {
-        const endTime = updateEndTime(startTimeInput, workHoursInput, breakHoursInput, endTimeDisplay);
-        handleEndTimeUpdate(endTime, defaultTitle);
+        const formState = getFormState(startTimeInput, workHoursInput, breakHoursInput);
+        const endTime = updateEndTime(formState, endTimeDisplay);
+        processEndTimeChange(formState, endTime, defaultTitle, calendarButtons);
     });
 };
 
@@ -343,6 +494,11 @@ const init = (): void => {
         const elements = getElements();
         const defaultTitle = document.title;
         const storage = getStorage();
+        const initialCalendarButtons: CalendarButtons = {
+            googleCalendarLink: elements.googleCalendarLink,
+            icalCalendarBtn: elements.icalCalendarBtn,
+        };
+        disableCalendarButtons(initialCalendarButtons);
         const defaultWorkHours =
             elements.workHoursInput.value || DEFAULT_WORK_HOURS.toString();
         const defaultBreakHours =
@@ -352,13 +508,13 @@ const init = (): void => {
         initializeStoredInput(storage, elements.breakHoursInput, STORAGE_KEYS.breakHours, defaultBreakHours);
         setStartTimeDigits(elements.startTimeInput, elements.startTimeInput.value);
 
-        const initialEndTime = updateEndTime(
+        const initialFormState = getFormState(
             elements.startTimeInput,
             elements.workHoursInput,
-            elements.breakHoursInput,
-            elements.endTimeDisplay
+            elements.breakHoursInput
         );
-        handleEndTimeUpdate(initialEndTime, defaultTitle);
+        const initialEndTime = updateEndTime(initialFormState, elements.endTimeDisplay);
+        processEndTimeChange(initialFormState, initialEndTime, defaultTitle, initialCalendarButtons);
 
         setupEventListeners(elements, defaultTitle, storage);
         window.requestAnimationFrame(() => {

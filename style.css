@@ -150,7 +150,8 @@ input[type="number"]:focus {
 }
 
 /* ボタン */
-button {
+button,
+.calendar-button {
     display: flex;
     align-items: center;
     gap: var(--spacing-xs);
@@ -164,6 +165,7 @@ button {
     cursor: pointer;
     transition: var(--transition);
     white-space: nowrap;
+    text-decoration: none;
 }
 
 button:hover {
@@ -183,8 +185,22 @@ button:active {
     transform: translateY(0) scale(0.98);
 }
 
-button svg {
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    text-decoration: none;
+}
+
+button svg,
+.calendar-button svg {
     flex-shrink: 0;
+}
+
+.button-icon {
+    width: 1rem;
+    height: 1rem;
 }
 
 .preset-input {
@@ -251,7 +267,7 @@ button svg {
 .result {
     background: var(--color-bg-secondary);
     border-radius: var(--border-radius);
-    padding: var(--spacing-xl);
+    padding: var(--spacing-xl) var(--spacing-md);
     text-align: center;
 }
 
@@ -268,6 +284,65 @@ button svg {
     color: var(--color-success);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.05em;
+}
+
+.calendar-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-lg);
+}
+
+.calendar-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    justify-content: center;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    font-size: 0.7rem;
+    background: var(--color-bg);
+    color: var(--color-text);
+    border-color: var(--color-border);
+    box-shadow: none;
+    min-width: 45%;
+    max-width: 150px;
+}
+
+.calendar-button:hover,
+.calendar-button:focus {
+    transform: translateY(-1px) scale(1.01);
+}
+
+.calendar-button--google {
+    color: #b42318;
+    border-color: #f4b4ad;
+    background: #fff5f4;
+}
+
+.calendar-button--google:hover,
+.calendar-button--google:focus {
+    background: #ffe3e0;
+    border-color: #f59b91;
+}
+
+.calendar-button--ical {
+    color: #0d704f;
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+
+.calendar-button--ical:hover,
+.calendar-button--ical:focus {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+}
+
+.calendar-button[aria-disabled="true"],
+.calendar-button.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 /* レスポンシブデザイン */
