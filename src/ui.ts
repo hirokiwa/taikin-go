@@ -18,6 +18,7 @@ import { scheduleEndTimeNotification } from "./notifications.js";
 import { getStorage, initializeStoredInput, persistValue } from "./storage.js";
 import { extractTimeDigits, setStartTimeDigits, syncStartTimeValue } from "./timeInput.js";
 import { formatTimeInput } from "./timeUtils.js";
+import { parseUrlParameters } from "./urlParameters.js";
 import { isValidHours, isValidTimeInput } from "./validation.js";
 
 type FormState = {
@@ -506,7 +507,26 @@ const init = (): void => {
 
         initializeStoredInput(storage, elements.workHoursInput, STORAGE_KEYS.workHours, defaultWorkHours);
         initializeStoredInput(storage, elements.breakHoursInput, STORAGE_KEYS.breakHours, defaultBreakHours);
-        setStartTimeDigits(elements.startTimeInput, elements.startTimeInput.value);
+
+        // URLパラメータがあれば保存値・初期値より優先して入力する。
+        // 共有リンクを開いただけで保存値が書き換わらないよう、localStorageへは保存しない。
+        const urlParameters = parseUrlParameters(new URLSearchParams(window.location.search));
+        if (urlParameters.workHours !== undefined) {
+            elements.workHoursInput.value = urlParameters.workHours.toString();
+        }
+        if (urlParameters.breakHours !== undefined) {
+            elements.breakHoursInput.value = urlParameters.breakHours.toString();
+        }
+        if (urlParameters.startTime !== undefined) {
+            setStartTimeDigits(
+                elements.startTimeInput,
+                urlParameters.startTime.kind === "now"
+                    ? getCurrentTimeInput()
+                    : urlParameters.startTime.digits
+            );
+        } else {
+            setStartTimeDigits(elements.startTimeInput, elements.startTimeInput.value);
+        }
 
         const initialFormState = getFormState(
             elements.startTimeInput,
