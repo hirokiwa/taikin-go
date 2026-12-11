@@ -11,14 +11,3 @@ export const formatTimeWithColon = (digits: string): string => {
 
     return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 };
-
-export const syncStartTimeValue = (input: HTMLInputElement): string => {
-    const digits = extractTimeDigits(input.value);
-    input.value = formatTimeWithColon(digits);
-    return digits;
-};
-
-export const setStartTimeDigits = (input: HTMLInputElement, digits: string): void => {
-    const normalized = extractTimeDigits(digits);
-    input.value = formatTimeWithColon(normalized);
-};

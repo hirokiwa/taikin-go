@@ -1,16 +1,5 @@
-import { isValidHours, isValidTimeInput } from "./validation.js";
-
-/**
- * バリデーション済みの出勤時刻（4桁のHHMM形式）。
- * 通常のstringと区別するためのブランド型で、生成は型ガード経由のみ。
- */
-export type StartTimeDigits = string & { readonly startTimeDigitsBrand: unique symbol };
-
-/**
- * バリデーション済みの時間数（0〜24の有限な数値）。
- * 通常のnumberと区別するためのブランド型で、生成はパース関数経由のみ。
- */
-export type Hours = number & { readonly hoursBrand: unique symbol };
+import { isStartTimeDigits, parseHours } from "./validation.js";
+import type { Hours, StartTimeDigits } from "./validation.js";
 
 export type StartTimeParameter =
     | { kind: "now" }
@@ -20,10 +9,6 @@ export type UrlParameters = {
     startTime?: StartTimeParameter;
     workHours?: Hours;
     breakHours?: Hours;
-};
-
-const isStartTimeDigits = (value: string): value is StartTimeDigits => {
-    return isValidTimeInput(value);
 };
 
 const parseStartTimeParameter = (value: string | null): StartTimeParameter | undefined => {
@@ -42,19 +27,6 @@ const parseStartTimeParameter = (value: string | null): StartTimeParameter | und
     return undefined;
 };
 
-const parseHoursParameter = (value: string | null): Hours | undefined => {
-    if (value === null || !/^\d+(\.\d+)?$/.test(value)) {
-        return undefined;
-    }
-
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed) || !isValidHours(parsed)) {
-        return undefined;
-    }
-
-    return parsed as Hours;
-};
-
 /**
  * URLパラメータをパースする。各パラメータは個別に任意で、
  * 未指定・不正な値はそのパラメータだけを無視する（undefinedになる）。
@@ -65,10 +37,8 @@ const parseHoursParameter = (value: string | null): Hours | undefined => {
  */
 export const parseUrlParameters = (searchParams: URLSearchParams): UrlParameters => {
     const startTime = parseStartTimeParameter(searchParams.get("s"));
-    const workHours =
-        parseHoursParameter(searchParams.get("w")) ??
-        parseHoursParameter(searchParams.get("t"));
-    const breakHours = parseHoursParameter(searchParams.get("r"));
+    const workHours = parseHours(searchParams.get("w")) ?? parseHours(searchParams.get("t"));
+    const breakHours = parseHours(searchParams.get("r"));
 
     return {
         ...(startTime !== undefined ? { startTime } : {}),
