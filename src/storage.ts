@@ -1,4 +1,7 @@
-import { isValidHours } from "./validation.js";
+/**
+ * localStorageへのアクセスだけを担う薄いシェル。
+ * 値の解釈・初期値の決定はformState側の純粋関数で行う。
+ */
 
 export const getStorage = (): Storage | null => {
     try {
@@ -32,21 +35,4 @@ export const persistValue = (storage: Storage | null, key: string, value: string
     } catch (error) {
         console.error("localStorageへの書き込みに失敗しました:", error);
     }
-};
-
-export const initializeStoredInput = (
-    storage: Storage | null,
-    input: HTMLInputElement,
-    key: string,
-    fallbackValue: string
-): void => {
-    const storedValue = loadStoredValue(storage, key);
-
-    if (storedValue === null) {
-        input.value = fallbackValue;
-        return;
-    }
-
-    const parsed = parseFloat(storedValue);
-    input.value = isValidHours(parsed) ? storedValue : fallbackValue;
 };
